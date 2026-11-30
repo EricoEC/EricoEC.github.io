@@ -749,17 +749,12 @@
                 grid-row: auto;
             }
         }
+        .weather-demo-note { font-size: 14px; margin: 8px 0; }
     </style>
 </head>
 <body>
     <!-- 主页按钮 -->
     <a href="https://ericoec.github.io" class="back-home" target="_self">← 主页</a>
-
-    <!-- 加载状态 -->
-    <div class="loading" id="loading">
-        <div class="spinner"></div>
-        <span>加载中...</span>
-    </div>
 
     <!-- 动态背景 -->
     <div class="weather-bg" id="weather-bg">
@@ -788,19 +783,8 @@
         <div class="header">
             <div class="location-wrap">
                 <div class="location" id="location">北京市</div>
-                <select class="city-select" id="city-select">
-                    <option value="101010100">北京</option>
-                    <option value="101020100">上海</option>
-                    <option value="101280101">广州</option>
-                    <option value="101210101">武汉</option>
-                    <option value="101030100">天津</option>
-                    <option value="101190101">香港</option>
-                    <option value="101140101">西安</option>
-                    <option value="101040100">重庆</option>
-                    <option value="101230101">杭州</option>
-                    <option value="101250101">成都</option>
-                </select>
             </div>
+            <p class="weather-demo-note" role="note">静态演示 · 以下均为示例数据，不是实时天气。</p>
             <div class="current-weather">
                 <div class="current-icon" id="current-icon">🌙</div>
                 <div class="current-temp" id="current-temp">-4°</div>
@@ -828,7 +812,7 @@
         <div class="card hourly-card">
             <div class="hourly-scroll">
                 <div class="hourly-list" id="hourly-list">
-                    <!-- 真实数据由JS生成 -->
+                    <!-- 示例数据由 JS 生成 -->
                 </div>
             </div>
         </div>
@@ -836,7 +820,7 @@
         <!-- 7天预报卡片 -->
         <div class="card daily-card">
             <div class="daily-list" id="daily-list">
-                <!-- 真实数据由JS生成 -->
+                <!-- 示例数据由 JS 生成 -->
             </div>
         </div>
 
@@ -904,17 +888,8 @@
     </div>
 
     <script>
-        // 和风天气API配置
-        const API_HOST = 'devapi.qweather.com';
-        const API_KEY = '05beb2ec0f884c25b8084d6749f37a36';
-        const citySelect = document.getElementById('city-select');
-        const loading = document.getElementById('loading');
         const body = document.body;
 
-        // DOM元素
-        const locationEl = document.getElementById('location');
-        const currentIcon = document.getElementById('current-icon');
-        const currentTemp = document.getElementById('current-temp');
         const tempRange = document.getElementById('temp-range');
         const feelsLike = document.getElementById('feels-like');
         const aqiValue = document.getElementById('aqi-value');
@@ -1089,92 +1064,13 @@
             return `${Math.min(Math.max(position, 0), 100)}%`;
         }
 
-        // 获取实时天气数据（修复能见度、风速字段）
-        async function fetchCurrentWeather(locationId) {
-            try {
-                const res = await fetch(`https://${API_HOST}/v7/weather/now?location=${locationId}&key=${API_KEY}&lang=zh`);
-                const data = await res.json();
-                if (data.code !== '200') throw new Error('实时天气获取失败');
-                
-                const now = data.now;
-                const cityName = citySelect.options[citySelect.selectedIndex].text;
-                const icon = weatherIconMap[now.icon] || "🌙";
-                
-                // 更新UI（完全恢复原排版）
-                locationEl.textContent = cityName;
-                currentIcon.textContent = icon;
-                currentTemp.textContent = `${now.temp}°`;
-                feelsLike.textContent = `体感温度: ${now.feelsLike}°`;
-                
-                // 修复：和风天气API中能见度字段是"vis"而非"visibility"，风速是"windSpeed"
-                const visData = now.vis || '10';
-                const windSpeedData = now.windSpeed || '10';
-                const windGustData = now.windGust || '22';
-                const pressureData = now.pressure || '1034';
-                
-                // 新增：更新能见度、气压数据
-                visibility.textContent = `${visData} 公里`;
-                visibilityDesc.textContent = parseInt(visData) >= 10 ? '视野非常好' : parseInt(visData) >= 5 ? '视野良好' : '视野一般';
-                pressure.textContent = `${pressureData} 百帕`;
-                pressureDesc.textContent = parseInt(pressureData) > 1030 ? '气压稳定' : parseInt(pressureData) > 1010 ? '气压适中' : '气压较低';
-                
-                // 切换天气效果
-                switchWeatherEffects(now.icon);
-                
-                return { now, windSpeedData, windGustData }; // 返回修复后的风速数据
-            } catch (err) {
-                console.error(err);
-                switchWeatherEffects('100');
-                return null;
-            }
-        }
-
-        // 获取7天预报数据
-        async function fetchDailyForecast(locationId) {
-            try {
-                const res = await fetch(`https://${API_HOST}/v7/weather/7d?location=${locationId}&key=${API_KEY}&lang=zh`);
-                const data = await res.json();
-                if (data.code !== '200') throw new Error('7天预报获取失败');
-                return data.daily;
-            } catch (err) {
-                console.error(err);
-                return null;
-            }
-        }
-
-        // 获取逐小时预报数据
-        async function fetchHourlyForecast(locationId) {
-            try {
-                const res = await fetch(`https://${API_HOST}/v7/weather/24h?location=${locationId}&key=${API_KEY}&lang=zh`);
-                const data = await res.json();
-                if (data.code !== '200') throw new Error('逐小时预报获取失败');
-                return data.hourly.slice(0, 12);
-            } catch (err) {
-                console.error(err);
-                return null;
-            }
-        }
-
-        // 获取空气质量数据
-        async function fetchAirQuality(locationId) {
-            try {
-                const res = await fetch(`https://${API_HOST}/v7/air/now?location=${locationId}&key=${API_KEY}&lang=zh`);
-                const data = await res.json();
-                if (data.code !== '200') throw new Error('空气质量获取失败');
-                return data.now;
-            } catch (err) {
-                console.error(err);
-                return null;
-            }
-        }
-
         // 渲染逐小时预报
         function renderHourly(hourlyData) {
             if (!hourlyData) return;
             let html = '';
             hourlyData.forEach(hour => {
                 const time = new Date(hour.fxTime).getHours();
-                const timeText = time === new Date().getHours() ? '现在' : `${time}时`;
+                const timeText = `${time}时`;
                 const icon = weatherIconMap[hour.icon] || "🌙";
                 
                 html += `
@@ -1193,7 +1089,7 @@
             if (!dailyData) return;
             let html = '';
             dailyData.forEach((day, index) => {
-                const dateText = index === 0 ? '今天' : formatWeekday(new Date(day.fxDate));
+                const dateText = `第 ${index + 1} 天`;
                 const icon = weatherIconMap[day.iconDay] || "🌙";
                 const min = parseInt(day.tempMin);
                 const max = parseInt(day.tempMax);
@@ -1273,37 +1169,19 @@
             precipDesc.textContent = `预计未来7天${now.precip > 0 ? '有少量降水' : '无降水'}。`;
         }
 
-        // 初始化数据
-        async function initData(locationId) {
-            loading.style.display = 'flex';
-            try {
-                // 并行请求所有真实数据
-                const [currentData, dailyData, hourlyData, airData] = await Promise.all([
-                    fetchCurrentWeather(locationId),
-                    fetchDailyForecast(locationId),
-                    fetchHourlyForecast(locationId),
-                    fetchAirQuality(locationId)
-                ]);
-                
-                // 渲染所有模块
-                renderHourly(hourlyData);
-                renderDaily(dailyData);
-                renderAqi(airData);
-                renderOtherData(currentData, dailyData);
-            } catch (err) {
-                console.error('数据初始化失败:', err);
-            } finally {
-                loading.style.display = 'none';
-            }
-        }
-
-        // 初始加载
-        initData(citySelect.value);
-
-        // 城市切换事件
-        citySelect.addEventListener('change', () => {
-            initData(citySelect.value);
-        });
+        // 固定示例，只展示界面，不调用任何天气接口。
+        switchWeatherEffects('150');
+        renderHourly(Array.from({ length: 12 }, (_, i) => ({
+            fxTime: new Date(2000, 0, 1, (i + 8) % 24).toISOString(),
+            icon: i < 9 ? '100' : '150',
+            temp: [-4, -3, -2, 0, 1, 2, 3, 3, 2, 1, 0, -2][i]
+        })));
+        renderDaily(Array.from({ length: 7 }, (_, i) => ({
+            fxDate: new Date(2000, 0, i + 1, 12).toISOString(),
+            iconDay: ['100', '101', '104', '100', '101', '104', '100'][i],
+            tempMin: [-8, -7, -5, -4, -6, -5, -3][i],
+            tempMax: [3, 2, 5, 4, 4, 6, 7][i]
+        })));
     </script>
 </body>
 </html>
